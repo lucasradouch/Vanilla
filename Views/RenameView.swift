@@ -26,6 +26,7 @@ struct RenameView: View {
     @AppStorage("renameFolders") private var renameFolders = true
     @AppStorage("renameFiles") private var renameFiles = true
     @AppStorage("deleteEmptyFolders") private var deleteEmptyFolders = false
+    @AppStorage("replaceFolderSymbols") private var replaceFolderSymbols = false
     @AppStorage("folderSeparator") private var folderSeparatorRawValue: String = SeparatorOption.spaces.rawValue
     @AppStorage("folderCapitalization") private var folderCapitalizationRawValue: String = CapitalizationOption.noChange.rawValue
     @AppStorage("fileSeparator") private var fileSeparatorRawValue: String = SeparatorOption.spaces.rawValue
@@ -229,7 +230,7 @@ struct RenameView: View {
     }
 
     private func formattedExampleFolderName() -> String {
-        RenamingManager.formatName("example folder", separator: folderSeparator, capitalization: folderCapitalization, preservingExtension: false)
+        RenamingManager.formatName("hello.world", separator: folderSeparator, capitalization: folderCapitalization, preservingExtension: false, replacingSymbols: replaceFolderSymbols)
     }
 
     private func formattedExampleFileName() -> String {
@@ -287,7 +288,8 @@ struct RenameView: View {
             fileSeparator: fileSeparator,
             fileCapitalization: fileCapitalization,
             deleteExtensions: catalog.selectedExtensions,
-            deleteEmptyFolders: deleteEmptyFolders
+            deleteEmptyFolders: deleteEmptyFolders,
+            replaceFolderSymbols: replaceFolderSymbols
         )
     }
 
@@ -446,6 +448,7 @@ struct RenameOptionsSheet: View {
     @AppStorage("fileSeparator") private var fileSeparatorRawValue: String = SeparatorOption.spaces.rawValue
     @AppStorage("fileCapitalization") private var fileCapitalizationRawValue: String = CapitalizationOption.noChange.rawValue
     @AppStorage("deleteEmptyFolders") private var deleteEmptyFolders = false
+    @AppStorage("replaceFolderSymbols") private var replaceFolderSymbols = false
 
     private var separator: Binding<String> {
         kind == .folders ? $folderSeparatorRawValue : $fileSeparatorRawValue
@@ -473,6 +476,7 @@ struct RenameOptionsSheet: View {
             }
             .pickerStyle(.menu)
             if kind == .folders {
+                Toggle("Replace symbols", isOn: $replaceFolderSymbols)
                 Toggle("Delete empty folders", isOn: $deleteEmptyFolders)
             }
             Text(example)
@@ -491,8 +495,14 @@ struct RenameOptionsSheet: View {
     private var example: String {
         let separator = SeparatorOption(rawValue: separator.wrappedValue) ?? .spaces
         let capitalization = CapitalizationOption(rawValue: capitalization.wrappedValue) ?? .noChange
-        let sample = kind == .folders ? "example folder" : "example_file.txt"
-        let formatted = RenamingManager.formatName(sample, separator: separator, capitalization: capitalization, preservingExtension: kind == .files)
+        let sample = kind == .folders ? "hello.world" : "example_file.txt"
+        let formatted = RenamingManager.formatName(
+            sample,
+            separator: separator,
+            capitalization: capitalization,
+            preservingExtension: kind == .files,
+            replacingSymbols: kind == .folders && replaceFolderSymbols
+        )
         return "Example: \(formatted)"
     }
 }

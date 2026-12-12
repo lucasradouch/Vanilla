@@ -309,17 +309,18 @@ struct VanillaProfile: Codable {
     var renameFiles: Bool
     var backupDeletedFiles: Bool
     var deleteEmptyFolders: Bool
+    var replaceFolderSymbols: Bool
     var playSounds: Bool
     var soundVolume: Double
     var showNotifications: Bool
 
     enum CodingKeys: String, CodingKey {
         case categories, folderSeparator, folderCapitalization, fileSeparator, fileCapitalization
-        case renameFolders, renameFiles, backupDeletedFiles, deleteEmptyFolders
+        case renameFolders, renameFiles, backupDeletedFiles, deleteEmptyFolders, replaceFolderSymbols
         case playSounds, soundVolume, showNotifications
     }
 
-    init(categories: [FileTypeCategory], folderSeparator: String, folderCapitalization: String, fileSeparator: String, fileCapitalization: String, renameFolders: Bool, renameFiles: Bool, backupDeletedFiles: Bool, deleteEmptyFolders: Bool, playSounds: Bool, soundVolume: Double, showNotifications: Bool) {
+    init(categories: [FileTypeCategory], folderSeparator: String, folderCapitalization: String, fileSeparator: String, fileCapitalization: String, renameFolders: Bool, renameFiles: Bool, backupDeletedFiles: Bool, deleteEmptyFolders: Bool, replaceFolderSymbols: Bool, playSounds: Bool, soundVolume: Double, showNotifications: Bool) {
         self.categories = categories
         self.folderSeparator = folderSeparator
         self.folderCapitalization = folderCapitalization
@@ -329,6 +330,7 @@ struct VanillaProfile: Codable {
         self.renameFiles = renameFiles
         self.backupDeletedFiles = backupDeletedFiles
         self.deleteEmptyFolders = deleteEmptyFolders
+        self.replaceFolderSymbols = replaceFolderSymbols
         self.playSounds = playSounds
         self.soundVolume = soundVolume
         self.showNotifications = showNotifications
@@ -345,6 +347,7 @@ struct VanillaProfile: Codable {
         renameFiles = try container.decode(Bool.self, forKey: .renameFiles)
         backupDeletedFiles = try container.decodeIfPresent(Bool.self, forKey: .backupDeletedFiles) ?? false
         deleteEmptyFolders = try container.decodeIfPresent(Bool.self, forKey: .deleteEmptyFolders) ?? false
+        replaceFolderSymbols = try container.decodeIfPresent(Bool.self, forKey: .replaceFolderSymbols) ?? false
         playSounds = try container.decode(Bool.self, forKey: .playSounds)
         soundVolume = try container.decode(Double.self, forKey: .soundVolume)
         showNotifications = try container.decode(Bool.self, forKey: .showNotifications)
@@ -361,6 +364,7 @@ struct VanillaProfile: Codable {
         try container.encode(renameFiles, forKey: .renameFiles)
         try container.encode(backupDeletedFiles, forKey: .backupDeletedFiles)
         try container.encode(deleteEmptyFolders, forKey: .deleteEmptyFolders)
+        try container.encode(replaceFolderSymbols, forKey: .replaceFolderSymbols)
         try container.encode(playSounds, forKey: .playSounds)
         try container.encode(soundVolume, forKey: .soundVolume)
         try container.encode(showNotifications, forKey: .showNotifications)
@@ -386,6 +390,7 @@ enum VanillaProfiles {
             renameFiles: defaults.object(forKey: "renameFiles") as? Bool ?? true,
             backupDeletedFiles: false,
             deleteEmptyFolders: defaults.object(forKey: "deleteEmptyFolders") as? Bool ?? false,
+            replaceFolderSymbols: defaults.object(forKey: "replaceFolderSymbols") as? Bool ?? false,
             playSounds: defaults.object(forKey: "playSounds") as? Bool ?? true,
             soundVolume: defaults.object(forKey: "soundVolume") as? Double ?? 50,
             showNotifications: defaults.object(forKey: "showNotifications") as? Bool ?? true
@@ -423,6 +428,7 @@ enum VanillaProfiles {
             defaults.set(profile.renameFolders, forKey: "renameFolders")
             defaults.set(profile.renameFiles, forKey: "renameFiles")
             defaults.set(profile.deleteEmptyFolders, forKey: "deleteEmptyFolders")
+            defaults.set(profile.replaceFolderSymbols, forKey: "replaceFolderSymbols")
             defaults.set(false, forKey: "backupDeletedFiles")
             defaults.set(profile.playSounds, forKey: "playSounds")
             defaults.set(profile.soundVolume, forKey: "soundVolume")

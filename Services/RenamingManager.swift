@@ -15,13 +15,19 @@ struct RenamingManager {
         _ name: String,
         separator: SeparatorOption,
         capitalization: CapitalizationOption,
-        preservingExtension: Bool
+        preservingExtension: Bool,
+        replacingSymbols: Bool = false
     ) -> String {
         let nsName = name as NSString
         let ext = preservingExtension ? nsName.pathExtension : ""
         let base = (preservingExtension && !ext.isEmpty) ? nsName.deletingPathExtension : name
+        var splitSet = CharacterSet.whitespaces.union(CharacterSet(charactersIn: "_-"))
+        if replacingSymbols {
+            splitSet.formUnion(.punctuationCharacters)
+            splitSet.formUnion(.symbols)
+        }
         let words = base
-            .components(separatedBy: CharacterSet.whitespaces.union(CharacterSet(charactersIn: "_-")))
+            .components(separatedBy: splitSet)
             .filter { !$0.isEmpty }
         guard !words.isEmpty else { return name }
 
@@ -64,6 +70,7 @@ struct CleanupRequest {
     let fileCapitalization: CapitalizationOption
     let deleteExtensions: [String]
     let deleteEmptyFolders: Bool
+    let replaceFolderSymbols: Bool
 }
 
 struct CleanupOutcome {
@@ -132,12 +139,27 @@ enum AppNotifications {
     static func requestAccess(completion: ((NotificationAccess) -> Void)? = nil) {
         let work = {
             prepare()
-            NSApp.activate(ignoringOtherApps: true)
             let center = UNUserNotificationCenter.current()
-            center.requestAuthorization(options: [.alert, .sound]) { _, _ in
-                center.getNotificationSettings { settings in
-                    let result = access(from: settings)
-                    DispatchQueue.main.async { completion?(result) }
+            center.getNotificationSettings { settings in
+                if access(from: settings) == .allowed {
+                    DispatchQueue.main.async { completion?(.allowed) }
+                    return
+                }
+                DispatchQueue.main.async {
+                    let previous = NSApp.activationPolicy()
+                    NSApp.setActivationPolicy(.regular)
+                    NSApp.activate(ignoringOtherApps: true)
+                    center.requestAuthorization(options: [.alert, .sound]) { _, _ in
+                        DispatchQueue.main.async {
+                            if previous != .regular {
+                                NSApp.setActivationPolicy(previous)
+                            }
+                            center.getNotificationSettings { updated in
+                                let result = access(from: updated)
+                                DispatchQueue.main.async { completion?(result) }
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -145,6 +167,22 @@ enum AppNotifications {
             work()
         } else {
             DispatchQueue.main.async(execute: work)
+        }
+    }
+
+    static func askToEnable(completion: ((NotificationAccess) -> Void)? = nil) {
+        currentAccess { before in
+            if before == .allowed {
+                openSystemSettings()
+                completion?(.allowed)
+                return
+            }
+            requestAccess { after in
+                if after != .allowed {
+                    openSystemSettings()
+                }
+                completion?(after)
+            }
         }
     }
 
@@ -325,7 +363,8 @@ enum Cleanup {
                 item.url.lastPathComponent,
                 separator: item.isDirectory ? request.folderSeparator : request.fileSeparator,
                 capitalization: item.isDirectory ? request.folderCapitalization : request.fileCapitalization,
-                preservingExtension: !item.isDirectory
+                preservingExtension: !item.isDirectory,
+                replacingSymbols: item.isDirectory && request.replaceFolderSymbols
             )
             guard newName != item.url.lastPathComponent else { continue }
             let destination = item.url.deletingLastPathComponent().appendingPathComponent(newName)
@@ -337,7 +376,8 @@ enum Cleanup {
                 request.root.lastPathComponent,
                 separator: request.folderSeparator,
                 capitalization: request.folderCapitalization,
-                preservingExtension: false
+                preservingExtension: false,
+                replacingSymbols: request.replaceFolderSymbols
             )
             if newName != request.root.lastPathComponent {
                 let destination = request.root.deletingLastPathComponent().appendingPathComponent(newName)
@@ -427,7 +467,8 @@ enum Cleanup {
                         child.name,
                         separator: child.isDirectory ? request.folderSeparator : request.fileSeparator,
                         capitalization: child.isDirectory ? request.folderCapitalization : request.fileCapitalization,
-                        preservingExtension: !child.isDirectory
+                        preservingExtension: !child.isDirectory,
+                        replacingSymbols: child.isDirectory && request.replaceFolderSymbols
                     )
                     : child.name
                 let caseOnly = child.name != desired && child.name.compare(desired, options: .caseInsensitive) == .orderedSame
@@ -448,7 +489,8 @@ enum Cleanup {
                 node.name,
                 separator: request.folderSeparator,
                 capitalization: request.folderCapitalization,
-                preservingExtension: false
+                preservingExtension: false,
+                replacingSymbols: request.replaceFolderSymbols
             )
             if newName != node.name {
                 let destination = rootURL.deletingLastPathComponent().appendingPathComponent(newName)

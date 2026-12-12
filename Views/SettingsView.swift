@@ -53,7 +53,9 @@ struct SettingsView: View {
                             if enabled { notificationsTurnedOn() }
                         }
                     Button("System Settings") {
-                        AppNotifications.openSystemSettings()
+                        AppNotifications.askToEnable { _ in
+                            refreshNotificationStatus()
+                        }
                     }
                 }
             }
@@ -163,15 +165,11 @@ struct SettingsView: View {
 
     private func notificationsTurnedOn() {
         AppNotifications.currentAccess { access in
-            switch access {
-            case .blocked:
-                notificationStatus = Self.label(for: access)
-                AppNotifications.openSystemSettings()
-            case .notDetermined:
-                AppNotifications.requestAccess { _ in
-                    refreshNotificationStatus()
-                }
-            case .allowed:
+            if access == .allowed {
+                refreshNotificationStatus()
+                return
+            }
+            AppNotifications.askToEnable { _ in
                 refreshNotificationStatus()
             }
         }
