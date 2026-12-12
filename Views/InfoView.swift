@@ -9,7 +9,7 @@ import SwiftUI
 
 struct InfoView: View {
     private var versionText: String {
-        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.1"
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.2"
         return "Version \(version)"
     }
 
